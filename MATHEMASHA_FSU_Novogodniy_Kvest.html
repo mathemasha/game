@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MATHEMASHA — Новогодний квест по ФСУ (7 класс)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #071326;
+    font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #fff;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; z-index: 10; gap: 10px;
+  }
+  .brand-pill {
+    pointer-events: auto;
+    background: linear-gradient(135deg, rgba(18, 38, 72, 0.9), rgba(10, 22, 46, 0.95));
+    border: 2px solid #ffd166;
+    border-radius: 999px;
+    padding: 8px 18px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45), 0 0 15px rgba(255, 209, 102, 0.3);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-title {
+    font-weight: 900; letter-spacing: 1.5px; font-size: 16px; color: #ffd166;
+  }
+  .brand-sub {
+    font-size: 12px; color: #cbd5e1;
+  }
+
+  .bag-pill {
+    pointer-events: auto;
+    background: linear-gradient(135deg, #9b1c31, #6b0f1a);
+    border: 2px solid #ffd166;
+    border-radius: 999px;
+    padding: 8px 18px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5), 0 0 18px rgba(255, 107, 107, 0.35);
+    display: flex; align-items: center; gap: 10px;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .bag-pill.bump { transform: scale(1.18); }
+  .bag-icon { font-size: 22px; }
+  .bag-count { font-weight: 800; font-size: 16px; color: #fff; }
+
+  .hint-banner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(11, 25, 50, 0.85);
+    border: 1.5px solid rgba(255, 209, 102, 0.6);
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 14px; color: #f8fafc;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    pointer-events: none; z-index: 10;
+    text-align: center; white-space: nowrap;
+  }
+
+  /* Modal Overlay */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(5, 12, 26, 0.78);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 50;
+    animation: fadeIn 0.25s ease;
+  }
+  .modal-backdrop.active { display: flex; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popUp {
+    from { opacity: 0; transform: scale(0.88) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .quest-card {
+    width: 100%; max-width: 560px;
+    background: linear-gradient(160deg, #162b50 0%, #0d1b36 100%);
+    border: 2.5px solid #ffd166;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 30px rgba(255, 209, 102, 0.25);
+    animation: popUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    max-height: 92vh; overflow-y: auto;
+  }
+  .quest-card.frozen {
+    border-color: #38bdf8;
+    background: linear-gradient(160deg, #0f3454 0%, #0a1f38 100%);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 30px rgba(56, 189, 248, 0.35);
+  }
+
+  .close-btn {
+    position: absolute; top: 16px; right: 16px;
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.1);
+    color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .close-btn:hover { background: rgba(255,255,255,0.2); }
+
+  .story-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+  }
+  .avatar-box {
+    width: 58px; height: 58px; border-radius: 16px;
+    background: rgba(255, 209, 102, 0.15);
+    border: 2px solid #ffd166;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; flex-shrink: 0;
+  }
+  .quest-card.frozen .avatar-box {
+    border-color: #38bdf8; background: rgba(56, 189, 248, 0.15);
+  }
+  .loc-badge {
+    font-size: 11px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 1px; color: #ffd166; margin-bottom: 3px;
+  }
+  .quest-card.frozen .loc-badge { color: #38bdf8; }
+  .char-name { font-size: 18px; font-weight: 800; color: #fff; }
+
+  .dialogue-bubble {
+    background: rgba(255,255,255,0.07);
+    border-left: 3.5px solid #ffd166;
+    padding: 10px 14px; border-radius: 0 12px 12px 0;
+    font-size: 14px; line-height: 1.45; color: #e2e8f0;
+    margin-bottom: 16px;
+  }
+  .quest-card.frozen .dialogue-bubble { border-left-color: #38bdf8; }
+
+  .math-prompt {
+    background: rgba(6, 14, 30, 0.7);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 16px; text-align: center;
+    margin-bottom: 16px;
+  }
+  .math-label { font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
+  .math-expr {
+    font-size: 23px; font-weight: 800; color: #ffd166;
+    letter-spacing: 0.5px;
+  }
+  .quest-card.frozen .math-expr { color: #7dd3fc; }
+
+  .options-grid {
+    display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  .opt-btn {
+    background: linear-gradient(180deg, #1e3a6d 0%, #152a52 100%);
+    border: 2px solid #3b62a8;
+    border-radius: 14px;
+    padding: 13px 16px;
+    color: #fff; font-size: 17px; font-weight: 700;
+    cursor: pointer; text-align: center;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+  .opt-btn:hover {
+    border-color: #ffd166; transform: translateY(-2px);
+    background: linear-gradient(180deg, #274985 0%, #1b3566 100%);
+  }
+  .opt-btn:active { transform: translateY(1px); }
+  .opt-btn.wrong {
+    border-color: #ef4444; background: #7f1d1d;
+    animation: shake 0.35s ease;
+  }
+  .opt-btn.correct {
+    border-color: #10b981; background: #065f46;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  .step-dots {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 14px;
+  }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+  }
+  .dot.active { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+  .dot.done { background: #10b981; }
+
+  /* Victory Modal */
+  .victory-box {
+    text-align: center;
+  }
+  .victory-title {
+    font-size: 26px; font-weight: 900; color: #ffd166; margin: 10px 0;
+  }
+  .primary-btn {
+    margin-top: 18px;
+    background: linear-gradient(135deg, #ffd166, #f59e0b);
+    color: #0f172a; font-weight: 800; font-size: 16px;
+    border: none; border-radius: 14px; padding: 14px 28px;
+    cursor: pointer; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+  }
+  .primary-btn:hover { transform: scale(1.03); }
+
+  @media (max-width: 600px) {
+    .brand-sub { display: none; }
+    .brand-title { font-size: 14px; }
+    .bag-pill { padding: 6px 14px; }
+    .hint-banner { font-size: 12px; padding: 7px 14px; width: 92%; white-space: normal; }
+    .math-expr { font-size: 19px; }
+    .opt-btn { font-size: 15px; padding: 11px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-top">
+  <div class="brand-pill">
+    <span style="font-size:20px;">🎄</span>
+    <div>
+      <div class="brand-title">MATHEMASHA</div>
+      <div class="brand-sub">Новогодний квест по ФСУ • 7 класс</div>
+    </div>
+  </div>
+  <div class="bag-pill" id="bagPill">
+    <span class="bag-icon">🎅🎒</span>
+    <span class="bag-count"><span id="giftCount">0</span> / 5</span>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="hint-banner" id="hintBanner">
+  ✨ Нажимай на светящиеся сундуки, фонари и подарки на карте, чтобы собрать мешок Санты!
+</div>
+
+<!-- Quest Modal -->
+<div class="modal-backdrop" id="questModal">
+  <div class="quest-card" id="questCard">
+    <button class="close-btn" id="closeModalBtn" title="Закрыть">✕</button>
+    <div class="step-dots" id="stepDots"></div>
+    <div class="story-header">
+      <div class="avatar-box" id="charAvatar">⛄</div>
+      <div>
+        <div class="loc-badge" id="locBadge">Станция 1</div>
+        <div class="char-name" id="charName">Снеговик-проводник</div>
+      </div>
+    </div>
+    <div class="dialogue-bubble" id="dialogueText"></div>
+    <div class="math-prompt">
+      <div class="math-label" id="mathLabel">Раскрой скобки:</div>
+      <div class="math-expr" id="mathExpr">(x + 4)²</div>
+    </div>
+    <div class="options-grid" id="optionsGrid"></div>
+  </div>
+</div>
+
+<!-- Victory Modal -->
+<div class="modal-backdrop" id="victoryModal">
+  <div class="quest-card victory-box">
+    <div style="font-size: 64px;">🎄🎁✨</div>
+    <div class="victory-title">Все 5 подарков в мешке Санты!</div>
+    <p style="color:#e2e8f0; line-height:1.5; font-size:15px;">
+      Поздравляем! Ты прошёл все испытания Полярного экспресса, победил ловушки Гринча и Скруджа и зажёг главную новогоднюю ёлку <b>MATHEMASHA</b>!
+    </p>
+    <div style="margin-top:14px; font-size:13px; color:#94a3b8;">
+      Автор разработки: Долганова Мария Сергеевна
+    </div>
+    <button class="primary-btn" id="restartBtn">Сыграть ещё раз 🔄</button>
+  </div>
+</div>
+
+<script>
+// --- GAME DATA (Exact tasks from MATHEMASHA FSU Worksheet + Adaptive Remedial Tasks) ---
+const STATIONS = [
+  {
+    id: 0,
+    title: "Сундук Полярного экспресса",
+    charName: "Снеговик-проводник Олаф",
+    avatar: "⛄",
+    rx: 0.16, ry: 0.68,
+    iconType: "chest",
+    giftEmoji: "🚂",
+    intro: "Привет! Поезд не тронется, пока мы не откроем золотой сундук с билетами. Помни правило квадрата суммы и разности: не теряй удвоенное произведение 2ab!",
+    steps: [
+      {
+        label: "Раскрой скобки по формуле:",
+        expr: "(x + 4)²",
+        options: ["x² + 8x + 16", "x² + 16", "x² + 4x + 16", "x² + 8x + 8"],
+        correct: 0,
+        remedial: {
+          intro: "Ой! Сундук покрылся инеем — потерялось 2ab. Давай сначала разомнёмся на примере попроще: 2 · x · 2 = 4x.",
+          label: "Разморозка: раскрой скобки (x + 2)²",
+          expr: "(x + 2)²",
+          options: ["x² + 4x + 4", "x² + 4", "x² + 2x + 4"],
+          correct: 0
+        }
+      },
+      {
+        label: "Отлично! Теперь второй замок сундука:",
+        expr: "(y − 7)²",
+        options: ["y² − 14y + 49", "y² − 49", "y² − 7y + 49", "y² + 14y − 49"],
+        correct: 0,
+        remedial: {
+          intro: "Снова иней! В квадрате разности перед 2ab ставится минус, а квадрат второго числа всегда с плюсом.",
+          label: "Разморозка: раскрой скобки (y − 3)²",
+          expr: "(y − 3)²",
+          options: ["y² − 6y + 9", "y² − 9", "y² − 3y + 9"],
+          correct: 0
+        }
+      },
+      {
+        label: "Финальный замок! Не забудь возвести в квадрат двойку:",
+        expr: "(2a + 3)²",
+        options: ["4a² + 12a + 9", "2a² + 12a + 9", "4a² + 6a + 9", "4a² + 9"],
+        correct: 0,
+        remedial: {
+          intro: "Почти! (2a)² = 4a², а удвоенное произведение: 2 · 2a · 1 = 4a. Попробуй на простом примере:",
+          label: "Разморозка: раскрой скобки (2a + 1)²",
+          expr: "(2a + 1)²",
+          options: ["4a² + 4a + 1", "2a² + 4a + 1", "4a² + 2a + 1"],
+          correct: 0
+        }
+      }
+    ]
+  },
+  {
+    id: 1,
+    title: "Волшебный короб Мастерской Эльфов",
+    charName: "Главный Эльф-изобретатель",
+    avatar: "🧝",
+    rx: 0.34, ry: 0.56,
+    iconType: "box",
+    giftEmoji: "🧸",
+    intro: "Гринч перепутал детали игрушек! Помоги свернуть выражения обратно в компактные множители, чтобы открыть короб с подарками.",
+    steps: [
+      {
+        label: "Разложи на множители (разность квадратов):",
+        expr: "m² − 25",
+        options: ["(m − 5)(m + 5)", "(m − 5)²", "(m − 25)(m + 25)", "(m + 5)²"],
+        correct: 0,
+        remedial: {
+          intro: "Короб замёрз! Вспомни формулу a² − b² = (a − b)(a + b). Так как 9 = 3², попробуй разложить:",
+          label: "Разморозка: разложи на множители a² − 9",
+          expr: "a² − 9",
+          options: ["(a − 3)(a + 3)", "(a − 3)²", "(a − 9)(a + 9)"],
+          correct: 0
+        }
+      },
+      {
+        label: "Следующая деталь! Извлеки квадрат из каждого числа:",
+        expr: "9x² − 16y²",
+        options: ["(3x − 4y)(3x + 4y)", "(9x − 16y)(9x + 16y)", "(3x − 4y)²", "(3x − 8y)(3x + 8y)"],
+        correct: 0,
+        remedial: {
+          intro: "Подсказка от Эльфа: 4x² = (2x)², а 9 = 3². Потренируйся на этом примере:",
+          label: "Разморозка: разложи на множители 4x² − 9",
+          expr: "4x² − 9",
+          options: ["(2x − 3)(2x + 3)", "(4x − 9)(4x + 9)", "(2x − 3)²"],
+          correct: 0
+        }
+      },
+      {
+        label: "Последняя деталь! Сверни в квадрат суммы:",
+        expr: "c² + 10c + 25",
+        options: ["(c + 5)²", "(c − 5)²", "(c + 10)²", "(c + 25)²"],
+        correct: 0,
+        remedial: {
+          intro: "Смотри на крайние слагаемые: c² и 25 = 5². Попробуй сначала с числом 4 = 2²:",
+          label: "Разморозка: сверни в квадрат c² + 4c + 4",
+          expr: "c² + 4c + 4",
+          options: ["(c + 2)²", "(c − 2)²", "(c + 4)²"],
+          correct: 0
+        }
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "Фонарь Викторианской улицы",
+    charName: "Мистер Скрудж со свечой",
+    avatar: "🕯️",
+    rx: 0.52, ry: 0.66,
+    iconType: "lantern",
+    giftEmoji: "📜",
+    intro: "Хм-м! Ученик Вася писал письмо Санте и наделал ошибок в формулах. Посвети фонарём и выбери, как должно быть ПРАВИЛЬНО!",
+    steps: [
+      {
+        label: "Вася написал: (x − 6)² = x² − 6x + 36. Выбери верную запись:",
+        expr: "(x − 6)² = ?",
+        options: ["x² − 12x + 36", "x² − 6x + 36", "x² − 36", "x² + 12x + 36"],
+        correct: 0,
+        remedial: {
+          intro: "Свеча погасла! Вася забыл умножить 6x на 2. Потренируемся: для (x − 4)² середина равна 2 · x · 4 = 8x.",
+          label: "Разморозка: выбери верную запись (x − 4)²",
+          expr: "(x − 4)² = ?",
+          options: ["x² − 8x + 16", "x² − 4x + 16", "x² − 16"],
+          correct: 0
+        }
+      },
+      {
+        label: "Вася написал: (3a − 2)(3a + 2) = 3a² − 4. Исправь ошибку:",
+        expr: "(3a − 2)(3a + 2) = ?",
+        options: ["9a² − 4", "3a² − 4", "9a² + 4", "6a² − 4"],
+        correct: 0,
+        remedial: {
+          intro: "В квадрат нужно возводить ВСЁ выражение (3a)², а 3² = 9! Проверь себя на (2a − 1)(2a + 1):",
+          label: "Разморозка: выбери верную запись",
+          expr: "(2a − 1)(2a + 1) = ?",
+          options: ["4a² − 1", "2a² − 1", "4a² + 1"],
+          correct: 0
+        }
+      },
+      {
+        label: "Вася написал: (5 + b)² = 25 + 10b + b. Исправь ошибку:",
+        expr: "(5 + b)² = ?",
+        options: ["25 + 10b + b²", "25 + 10b + b", "25 + 5b + b²", "10 + 10b + b²"],
+        correct: 0,
+        remedial: {
+          intro: "В конце формулы обязательно должен быть квадрат второго числа (b²)! Закрепи на (3 + b)²:",
+          label: "Разморозка: выбери верную запись",
+          expr: "(3 + b)² = ?",
+          options: ["9 + 6b + b²", "9 + 6b + b", "9 + 3b + b²"],
+          correct: 0
+        }
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: "Хрустальный ларец Ледяного дворца",
+    charName: "Ледяной Хранитель Джек",
+    avatar: "❄️",
+    rx: 0.70, ry: 0.54,
+    iconType: "crystal",
+    giftEmoji: "💎",
+    intro: "В моём дворце не считают в столбик! Используй суперсилу ФСУ, чтобы мгновенно вычислить в уме и открыть хрустальный ларец.",
+    steps: [
+      {
+        label: "Вычисли рационально: 101² = (100 + 1)²",
+        expr: "101² = ?",
+        options: ["10 201", "10 101", "10 001", "10 021"],
+        correct: 0,
+        remedial: {
+          intro: "Ларец покрылся льдом! Считаем по шагам: (100 + 1)² = 100² + 2·100·1 + 1² = 10000 + 200 + 1. Попробуй сначала 21² = (20 + 1)²:",
+          label: "Разморозка: вычисли 21² = (20 + 1)²",
+          expr: "21² = ?",
+          options: ["441", "401", "421"],
+          correct: 0
+        }
+      },
+      {
+        label: "Отлично! Теперь вычисли 98² = (100 − 2)²",
+        expr: "98² = ?",
+        options: ["9 604", "9 804", "9 996", "9 404"],
+        correct: 0,
+        remedial: {
+          intro: "Подсказка: (100 − 2)² = 10000 − 400 + 4. Попробуй сначала на 19² = (20 − 1)² = 400 − 40 + 1:",
+          label: "Разморозка: вычисли 19² = (20 − 1)²",
+          expr: "19² = ?",
+          options: ["361", "399", "381"],
+          correct: 0
+        }
+      },
+      {
+        label: "Используй разность квадратов: (47 − 37)(47 + 37)",
+        expr: "47² − 37² = ?",
+        options: ["840", "100", "84", "740"],
+        correct: 0,
+        remedial: {
+          intro: "Смотри как просто: 47 − 37 = 10, а 47 + 37 = 84. Осталось умножить 10 · 84! Закрепи на 15² − 5²:",
+          label: "Разморозка: вычисли 15² − 5² = (15 − 5)(15 + 5)",
+          expr: "15² − 5² = ?",
+          options: ["200", "100", "150"],
+          correct: 0
+        }
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: "Главная Новогодняя Ёлка MATHEMASHA",
+    charName: "Щелкунчик и Снегурочка",
+    avatar: "👑",
+    rx: 0.86, ry: 0.65,
+    iconType: "tree",
+    giftEmoji: "🌟",
+    intro: "Финальное испытание! Гринч запер главную звезду ёлки. Упрости выражение и найди его значение, чтобы зажечь праздник!",
+    steps: [
+      {
+        label: "Шаг 1: Упрости выражение (x + 3)² − (x − 2)(x + 2)",
+        expr: "(x + 3)² − (x − 2)(x + 2) = ?",
+        options: ["6x + 13", "6x + 5", "2x² + 6x + 5", "6x − 13"],
+        correct: 0,
+        remedial: {
+          intro: "Звезда мигнула! Раскрой по частям: (x + 3)² = x² + 6x + 9, а (x − 2)(x + 2) = x² − 4. Не забудь минус перед вторыми скобками!",
+          label: "Разморозка: раскрой скобки −(x² − 4)",
+          expr: "−(x² − 4) = ?",
+          options: ["−x² + 4", "−x² − 4", "x² − 4"],
+          correct: 0
+        }
+      },
+      {
+        label: "Шаг 2: Подставь x = −2 в полученное выражение 6x + 13",
+        expr: "6 · (−2) + 13 = ?",
+        options: ["1", "25", "−1", "−25"],
+        correct: 0,
+        remedial: {
+          intro: "Внимание на знак! 6 · (−2) = −12. Теперь прибавь 13:",
+          label: "Разморозка: посчитай −12 + 13",
+          expr: "−12 + 13 = ?",
+          options: ["1", "−1", "25"],
+          correct: 0
+        }
+      }
+    ]
+  }
+];
+
+// --- STATE ---
+let completedStations = new Set();
+let activeStation = null;
+let currentStepIdx = 0;
+let isRemedialMode = false;
+let flyingGifts = [];
+let particles = [];
+let snowflakes = [];
+let time = 0;
+let hoveredStationId = -1;
+
+// --- CANVAS SETUP ---
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// Init snowflakes
+for (let i = 0; i < 110; i++) {
+  snowflakes.push({
+    x: Math.random() * 2000,
+    y: Math.random() * 1200,
+    r: 1.5 + Math.random() * 3.2,
+    speedY: 0.6 + Math.random() * 1.4,
+    drift: Math.random() * Math.PI * 2,
+    alpha: 0.4 + Math.random() * 0.6
+  });
+}
+
+// --- SOUND SYNTH (Web Audio API - no external files needed) ---
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function playTone(freq, type, duration, vol = 0.12) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+function playChime() {
+  playTone(523.25, "sine", 0.25);
+  setTimeout(() => playTone(659.25, "sine", 0.25), 90);
+  setTimeout(() => playTone(783.99, "sine", 0.35), 180);
+  setTimeout(() => playTone(1046.5, "triangle", 0.5), 270);
+}
+function playFreeze() {
+  playTone(220, "sawtooth", 0.35, 0.08);
+  setTimeout(() => playTone(185, "sawtooth", 0.4, 0.08), 120);
+}
+function playClick() {
+  playTone(440, "sine", 0.12, 0.08);
+}
+
+// --- DRAW SCENE ---
+function drawBackground() {
+  // Deep magical night sky
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+  skyGrad.addColorStop(0, "#050d1f");
+  skyGrad.addColorStop(0.5, "#0d2247");
+  skyGrad.addColorStop(1, "#1b3b6f");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Northern lights (Aurora)
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  const auroraGrad = ctx.createLinearGradient(0, H * 0.08, W, H * 0.35);
+  auroraGrad.addColorStop(0, "#10b981");
+  auroraGrad.addColorStop(0.5, "#38bdf8");
+  auroraGrad.addColorStop(1, "#a855f7");
+  ctx.fillStyle = auroraGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.22);
+  for (let x = 0; x <= W; x += 40) {
+    const y = H * 0.18 + Math.sin(x * 0.005 + time * 0.8) * 28;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H * 0.36);
+  ctx.lineTo(0, H * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Glowing Moon
+  const moonX = W * 0.82, moonY = H * 0.16;
+  const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 95);
+  moonGlow.addColorStop(0, "rgba(255, 243, 196, 0.95)");
+  moonGlow.addColorStop(0.35, "rgba(255, 224, 130, 0.35)");
+  moonGlow.addColorStop(1, "rgba(255, 224, 130, 0)");
+  ctx.fillStyle = moonGlow;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#fffbeb";
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 32, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Distant Mountains
+  ctx.fillStyle = "#11284e";
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.56);
+  ctx.lineTo(W * 0.18, H * 0.34);
+  ctx.lineTo(W * 0.36, H * 0.52);
+  ctx.lineTo(W * 0.55, H * 0.30);
+  ctx.lineTo(W * 0.76, H * 0.50);
+  ctx.lineTo(W * 0.92, H * 0.35);
+  ctx.lineTo(W, H * 0.48);
+  ctx.lineTo(W, H * 0.65);
+  ctx.lineTo(0, H * 0.65);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rolling Snow Hills (Foreground)
+  const snowGrad1 = ctx.createLinearGradient(0, H * 0.48, 0, H);
+  snowGrad1.addColorStop(0, "#dbeafe");
+  snowGrad1.addColorStop(1, "#93c5fd");
+  ctx.fillStyle = snowGrad1;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.55);
+  ctx.bezierCurveTo(W * 0.3, H * 0.46, W * 0.65, H * 0.62, W, H * 0.50);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  const snowGrad2 = ctx.createLinearGradient(0, H * 0.58, 0, H);
+  snowGrad2.addColorStop(0, "#eff6ff");
+  snowGrad2.addColorStop(1, "#bfdbfe");
+  ctx.fillStyle = snowGrad2;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.64);
+  ctx.bezierCurveTo(W * 0.35, H * 0.74, W * 0.7, H * 0.54, W, H * 0.62);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing Golden Path connecting stations
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
+  ctx.lineWidth = 6;
+  ctx.setLineDash([12, 10]);
+  ctx.lineDashOffset = -time * 18;
+  ctx.beginPath();
+  STATIONS.forEach((st, i) => {
+    const sx = st.rx * W;
+    const sy = st.ry * H + 26;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  // Decorative Pine Trees
+  const trees = [
+    { x: 0.06, y: 0.58, s: 0.9 },
+    { x: 0.25, y: 0.51, s: 0.75 },
+    { x: 0.44, y: 0.54, s: 0.8 },
+    { x: 0.61, y: 0.50, s: 0.72 },
+    { x: 0.95, y: 0.57, s: 0.95 }
+  ];
+  trees.forEach(t => drawPineTree(t.x * W, t.y * H, t.s, false));
+}
+
+function drawPineTree(x, y, scale, isGrand) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Trunk
+  ctx.fillStyle = "#5c3a21";
+  ctx.fillRect(-8, 10, 16, 22);
+
+  // Tiers
+  const tiers = isGrand ? 4 : 3;
+  for (let i = 0; i < tiers; i++) {
+    const w = (tiers - i) * 26 + 16;
+    const topY = -i * 26 - 35;
+    const botY = -i * 26 + 14;
+    ctx.fillStyle = i % 2 === 0 ? "#0f5132" : "#146c43";
+    ctx.beginPath();
+    ctx.moveTo(0, topY);
+    ctx.lineTo(-w, botY);
+    ctx.lineTo(w, botY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snow cap
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.moveTo(0, topY);
+    ctx.lineTo(-w * 0.42, topY + (botY - topY) * 0.42);
+    ctx.lineTo(0, topY + (botY - topY) * 0.34);
+    ctx.lineTo(w * 0.42, topY + (botY - topY) * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (isGrand) {
+    // Twinkling ornaments
+    const colors = ["#ef4444", "#ffd166", "#38bdf8", "#f472b6"];
+    for (let j = 0; j < 10; j++) {
+      const ox = Math.sin(j * 2.1) * (35 - j * 2.5);
+      const oy = -j * 9;
+      ctx.fillStyle = colors[(j + Math.floor(time * 2)) % colors.length];
+      ctx.beginPath();
+      ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Star on top
+    const starGlow = 0.7 + Math.sin(time * 5) * 0.3;
+    ctx.fillStyle = `rgba(255, 209, 102, ${starGlow})`;
+    ctx.beginPath();
+    ctx.arc(0, -118, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("⭐", 0, -110);
+  }
+  ctx.restore();
+}
+
+function drawStations() {
+  STATIONS.forEach((st) => {
+    const x = st.rx * W;
+    const y = st.ry * H;
+    const isDone = completedStations.has(st.id);
+    const isHover = hoveredStationId === st.id;
+    const pulse = Math.sin(time * 3.5 + st.id) * 4;
+
+    ctx.save();
+    ctx.translate(x, y + (isDone ? 0 : pulse * 0.5));
+
+    // Glowing aura under object
+    const auraR = isHover ? 62 : 50;
+    const aura = ctx.createRadialGradient(0, 10, 5, 0, 10, auraR);
+    if (isDone) {
+      aura.addColorStop(0, "rgba(16, 185, 129, 0.55)");
+      aura.addColorStop(1, "rgba(16, 185, 129, 0)");
+    } else {
+      aura.addColorStop(0, "rgba(255, 209, 102, 0.7)");
+      aura.addColorStop(1, "rgba(255, 209, 102, 0)");
+    }
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 10, auraR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isHover) ctx.scale(1.12, 1.12);
+
+    // Draw interactive 3D-styled object
+    if (st.iconType === "tree") {
+      drawPineTree(0, 22, 1.15, true);
+    } else if (st.iconType === "chest") {
+      drawChest(isDone, "#d97706", "#fbbf24");
+    } else if (st.iconType === "box") {
+      drawGiftBox(isDone, "#e11d48", "#ffd166");
+    } else if (st.iconType === "lantern") {
+      drawLantern(isDone);
+    } else if (st.iconType === "crystal") {
+      drawCrystalCasket(isDone);
+    }
+
+    // Floating Label / Status Badge
+    ctx.font = "bold 12px 'Segoe UI', sans-serif";
+    const labelText = isDone ? "✅ Открыто!" : `${st.id + 1}. Нажми!`;
+    const tw = ctx.measureText(labelText).width + 18;
+    ctx.fillStyle = isDone ? "#065f46" : "#0f172a";
+    ctx.strokeStyle = isDone ? "#10b981" : "#ffd166";
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, -tw / 2, 34, tw, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.fillText(labelText, 0, 49);
+
+    ctx.restore();
+  });
+}
+
+function drawChest(isOpen, bodyColor, trimColor) {
+  // Base
+  ctx.fillStyle = bodyColor;
+  roundRect(ctx, -28, -4, 56, 30, 6);
+  ctx.fill();
+  ctx.strokeStyle = trimColor;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Lid (opens when completed!)
+  ctx.save();
+  if (isOpen) {
+    ctx.translate(0, -18);
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(0, 12, 16, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = bodyColor;
+    roundRect(ctx, -30, -20, 60, 18, 8);
+    ctx.fill();
+    ctx.strokeStyle = trimColor;
+    ctx.stroke();
+    // Lock
+    ctx.fillStyle = trimColor;
+    ctx.beginPath();
+    ctx.arc(0, -3, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGiftBox(isOpen, boxColor, ribbonColor) {
+  ctx.fillStyle = boxColor;
+  roundRect(ctx, -25, -12, 50, 38, 6);
+  ctx.fill();
+  // Ribbon
+  ctx.fillStyle = ribbonColor;
+  ctx.fillRect(-5, -12, 10, 38);
+  if (!isOpen) {
+    ctx.fillStyle = boxColor;
+    roundRect(ctx, -28, -20, 56, 11, 4);
+    ctx.fill();
+    ctx.fillStyle = ribbonColor;
+    ctx.fillRect(-5, -20, 10, 11);
+    // Bow
+    ctx.beginPath();
+    ctx.arc(-8, -23, 6, 0, Math.PI * 2);
+    ctx.arc(8, -23, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawLantern(isOpen) {
+  // Post
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-4, -10, 8, 38);
+  // Glass head
+  ctx.fillStyle = isOpen ? "#fef08a" : "#fb923c";
+  ctx.beginPath();
+  ctx.moveTo(-14, -28);
+  ctx.lineTo(14, -28);
+  ctx.lineTo(10, -8);
+  ctx.lineTo(-10, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  // Cap
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.moveTo(0, -38);
+  ctx.lineTo(-18, -28);
+  ctx.lineTo(18, -28);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCrystalCasket(isOpen) {
+  ctx.fillStyle = isOpen ? "#a5f3fc" : "#0284c7";
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.lineTo(26, -8);
+  ctx.lineTo(18, 24);
+  ctx.lineTo(-18, 24);
+  ctx.lineTo(-26, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function updateAndDrawParticles() {
+  // Snowflakes
+  ctx.fillStyle = "#ffffff";
+  snowflakes.forEach(s => {
+    s.y += s.speedY;
+    s.x += Math.sin(time + s.drift) * 0.5;
+    if (s.y > H) { s.y = -10; s.x = Math.random() * W; }
+    ctx.globalAlpha = s.alpha;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Burst Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.12;
+    p.life -= 0.02;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Flying Gifts to Santa's Bag
+  const targetX = W - 75;
+  const targetY = 32;
+  for (let i = flyingGifts.length - 1; i >= 0; i--) {
+    const fg = flyingGifts[i];
+    fg.t += 0.022;
+    if (fg.t >= 1) {
+      flyingGifts.splice(i, 1);
+      const bagPill = document.getElementById("bagPill");
+      bagPill.classList.add("bump");
+      setTimeout(() => bagPill.classList.remove("bump"), 300);
+      document.getElementById("giftCount").textContent = completedStations.size;
+      spawnBurst(targetX, targetY, "#ffd166", 22);
+      if (completedStations.size === STATIONS.length) {
+        setTimeout(() => {
+          document.getElementById("victoryModal").classList.add("active");
+        }, 650);
+      }
+      continue;
+    }
+    const ease = 1 - Math.pow(1 - fg.t, 3);
+    const curX = fg.startX + (targetX - fg.startX) * ease;
+    const curY = fg.startY + (targetY - fg.startY) * ease - Math.sin(fg.t * Math.PI) * 120;
+    const scale = 1 + Math.sin(fg.t * Math.PI) * 0.8;
+
+    ctx.save();
+    ctx.translate(curX, curY);
+    ctx.scale(scale, scale);
+    ctx.font = "34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fg.emoji, 0, 0);
+    ctx.restore();
+  }
+}
+
+function spawnBurst(x, y, color, count = 25) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 2 + Math.random() * 5;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 2,
+      r: 3 + Math.random() * 3.5,
+      color: i % 2 === 0 ? color : "#ffffff",
+      life: 1
+    });
+  }
+}
+
+function loop() {
+  time += 0.016;
+  drawBackground();
+  drawStations();
+  updateAndDrawParticles();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// --- INTERACTION ---
+function getHitStation(clientX, clientY) {
+  for (let i = STATIONS.length - 1; i >= 0; i--) {
+    const st = STATIONS[i];
+    const sx = st.rx * W;
+    const sy = st.ry * H;
+    if (Math.hypot(clientX - sx, clientY - sy) < 58) {
+      return st;
+    }
+  }
+  return null;
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  const hit = getHitStation(e.clientX, e.clientY);
+  hoveredStationId = hit ? hit.id : -1;
+  canvas.style.cursor = hit ? "pointer" : "default";
+});
+
+canvas.addEventListener("click", (e) => {
+  const hit = getHitStation(e.clientX, e.clientY);
+  if (hit) {
+    playClick();
+    openStation(hit);
+  }
+});
+
+// --- MODAL & QUEST LOGIC ---
+const questModal = document.getElementById("questModal");
+const questCard = document.getElementById("questCard");
+
+function openStation(st) {
+  activeStation = st;
+  currentStepIdx = 0;
+  isRemedialMode = false;
+  renderQuestStep();
+  questModal.classList.add("active");
+}
+
+document.getElementById("closeModalBtn").addEventListener("click", () => {
+  questModal.classList.remove("active");
+});
+
+function renderQuestStep() {
+  const st = activeStation;
+  const step = st.steps[currentStepIdx];
+
+  // Dots
+  const dotsEl = document.getElementById("stepDots");
+  dotsEl.innerHTML = "";
+  st.steps.forEach((_, idx) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (idx < currentStepIdx ? " done" : idx === currentStepIdx ? " active" : "");
+    dotsEl.appendChild(d);
+  });
+
+  if (isRemedialMode) {
+    questCard.classList.add("frozen");
+    document.getElementById("charAvatar").textContent = "🧊";
+    document.getElementById("locBadge").textContent = "Мастерская разбора ошибок";
+    document.getElementById("charName").textContent = "Эльф-помощник размораживает замок";
+    document.getElementById("dialogueText").textContent = step.remedial.intro;
+    document.getElementById("mathLabel").textContent = step.remedial.label;
+    document.getElementById("mathExpr").textContent = step.remedial.expr;
+    renderOptions(step.remedial.options, step.remedial.correct, true);
+  } else {
+    questCard.classList.remove("frozen");
+    document.getElementById("charAvatar").textContent = st.avatar;
+    document.getElementById("locBadge").textContent = st.title;
+    document.getElementById("charName").textContent = st.charName;
+    document.getElementById("dialogueText").textContent = currentStepIdx === 0 ? st.intro : "Отлично получается! Идём дальше по заданию:";
+    document.getElementById("mathLabel").textContent = step.label;
+    document.getElementById("mathExpr").textContent = step.expr;
+    renderOptions(step.options, step.correct, false);
+  }
+}
+
+function renderOptions(options, correctIdx, isRemedial) {
+  const grid = document.getElementById("optionsGrid");
+  grid.innerHTML = "";
+
+  // Shuffle display order while tracking the right text
+  const mapped = options.map((text, idx) => ({ text, isRight: idx === correctIdx }));
+  mapped.sort(() => Math.random() - 0.5);
+
+  mapped.forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.textContent = item.text;
+    btn.addEventListener("click", () => {
+      if (item.isRight) {
+        btn.classList.add("correct");
+        playChime();
+        setTimeout(() => {
+          if (isRemedial) {
+            // Thawed! Return to main step
+            isRemedialMode = false;
+            renderQuestStep();
+          } else {
+            currentStepIdx++;
+            if (currentStepIdx < activeStation.steps.length) {
+              renderQuestStep();
+            } else {
+              // Station Completed!
+              questModal.classList.remove("active");
+              const sx = activeStation.rx * W;
+              const sy = activeStation.ry * H;
+              spawnBurst(sx, sy, "#ffd166", 35);
+              if (!completedStations.has(activeStation.id)) {
+                completedStations.add(activeStation.id);
+                flyingGifts.push({
+                  startX: sx,
+                  startY: sy,
+                  t: 0,
+                  emoji: activeStation.giftEmoji
+                });
+              }
+            }
+          }
+        }, 420);
+      } else {
+        btn.classList.add("wrong");
+        playFreeze();
+        if (!isRemedial) {
+          setTimeout(() => {
+            isRemedialMode = true;
+            renderQuestStep();
+          }, 550);
+        }
+      }
+    });
+    grid.appendChild(btn);
+  });
+}
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+  completedStations.clear();
+  document.getElementById("giftCount").textContent = "0";
+  document.getElementById("victoryModal").classList.remove("active");
+});
+</script>
+</body>
+</html>
